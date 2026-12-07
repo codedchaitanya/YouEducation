@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { AzureOpenAI } from "openai";
+import { getAIClient, tokenLimit } from "@/lib/ai";
 import { Quiz, Exam, Chapter, UserGenerationStatus } from '@/lib/db/models';
 import { connectToDatabase } from '@/lib/db/mongoose';
 
@@ -110,23 +110,8 @@ async function backgroundGenerateQuiz(args: {
       throw new Error("No valid chapters found for the selected chapters");
     }
 
-    // Azure OpenAI configuration
-    const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
-    const apiKey = process.env.AZURE_OPENAI_API_KEY;
-    const apiVersion = process.env.OPENAI_API_VERSION || "2024-12-01-preview";
-    const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "o4-mini";
-
-    if (!endpoint || !apiKey) {
-      throw new Error("Azure OpenAI credentials not configured");
-    }
-
-    // Initialize Azure OpenAI client
-    const client = new AzureOpenAI({
-      apiKey,
-      endpoint,
-      deployment: deploymentName,
-      apiVersion,
-    });
+    // AI client (Gemini or Azure OpenAI, see src/lib/ai.ts)
+    const { client, model: deploymentName } = getAIClient();
 
     // Prepare topics for quiz generation from selected chapters only
     const allTopics = chapters.map(chapter => ({
@@ -189,7 +174,7 @@ Please ensure questions cover the selected chapters and topics proportionally.`
         }
       ],
       temperature: 1,
-      max_completion_tokens: 100000,
+      ...tokenLimit(100000),
     });
 
     const responseContent = completion.choices[0]?.message?.content;

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { AzureOpenAI } from "openai";
+import { getAIClient, tokenLimit } from "@/lib/ai";
 import { Exam, Chapter } from '@/lib/db/models';
 import { connectToDatabase } from '@/lib/db/mongoose';
 import mongoose from 'mongoose';
@@ -147,23 +147,7 @@ async function extractChaptersFromImage(imageDataUrl: string) {
     console.log("Starting chapter extraction from syllabus image");
     
     // Azure OpenAI credentials and configuration
-    const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
-    const apiKey = process.env.AZURE_OPENAI_API_KEY;
-    const apiVersion = process.env.OPENAI_API_VERSION || "2024-12-01-preview";
-    const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "o4-mini";
-
-    if (!endpoint || !apiKey) {
-      throw new Error("Azure OpenAI credentials not configured");
-    }
-
-    // Initialize Azure OpenAI client
-    const client = new AzureOpenAI({
-      apiKey,
-      endpoint,
-      deployment: deploymentName,
-      apiVersion,
-      dangerouslyAllowBrowser: true
-    });
+    const { client, model: deploymentName } = getAIClient();
 
     // Create the message payload with the system prompt and the image
     const completion = await client.chat.completions.create({
@@ -189,7 +173,7 @@ async function extractChaptersFromImage(imageDataUrl: string) {
           ],
         },
       ],
-      max_completion_tokens: 100000,
+      ...tokenLimit(100000),
     });
 
     // Process the response

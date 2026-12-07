@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { AzureOpenAI } from "openai";
+import { getAIClient, tokenLimit } from "@/lib/ai";
 import { Notes } from '@/lib/db/models';
 import { connectToDatabase } from '@/lib/db/mongoose';
 
@@ -23,26 +23,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: "Note not found" }, { status: 404 });
     }
 
-    // Required Azure OpenAI credentials and configuration
-    const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
-    const apiKey = process.env.AZURE_OPENAI_API_KEY;
-    const apiVersion = process.env.OPENAI_API_VERSION || "2024-12-01-preview";
-    const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "o4-mini";
-
-    if (!endpoint || !apiKey) {
-      return NextResponse.json(
-        { error: "Azure OpenAI credentials not configured" },
-        { status: 500 }
-      );
-    }
-
-    // Initialize Azure OpenAI client
-    const client = new AzureOpenAI({
-      apiKey,
-      endpoint,
-      deployment: deploymentName,
-      apiVersion,
-    });
+    // AI client (Gemini or Azure OpenAI, see src/lib/ai.ts)
+    const { client, model: deploymentName } = getAIClient();
 
     const completion = await client.chat.completions.create({
       model: deploymentName,
@@ -76,7 +58,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           Do not include any other text outside the notes content itself.`
         },
       ],
-      max_completion_tokens: 3000,
+      ...tokenLimit(3000),
     });
 
     const notesContent = completion.choices[0].message.content;

@@ -88,7 +88,11 @@ A comprehensive educational platform that transforms traditional learning throug
    # Database
    MONGODB_URI=your_mongodb_connection_string
 
-   # Azure OpenAI
+   # AI: Google Gemini (free tier, recommended)
+   GEMINI_API_KEY=your_gemini_api_key   # from https://aistudio.google.com
+   # GEMINI_MODEL=gemini-3.8-flash      # optional, change the Gemini model
+
+   # Or Azure OpenAI (used only when GEMINI_API_KEY is not set)
    AZURE_OPENAI_ENDPOINT=your_azure_openai_endpoint
    AZURE_OPENAI_API_KEY=your_azure_openai_api_key
    AZURE_OPENAI_DEPLOYMENT_NAME=your_deployment_name
