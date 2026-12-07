@@ -3,6 +3,7 @@
 A comprehensive educational platform that transforms traditional learning through **AI-powered mind maps**, interactive video content, and intelligent note generation. YouEducation makes complex subjects accessible by organizing educational content into visual, hierarchical structures with integrated YouTube videos and automatically generated study notes. 
 
 ---
+🌐 **Live Website:** [you-education-phi.vercel.app](https://you-education-phi.vercel.app/)
 
 ## 🌟 Features
 
