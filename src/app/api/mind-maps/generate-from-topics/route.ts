@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Innertube, UniversalCache } from 'youtubei.js';
-import { AzureOpenAI } from "openai";
+import { getAIClient, tokenLimit } from "@/lib/ai";
 import { connectToDatabase } from '@/lib/db/mongoose';
 import { Notes, MindMap, Chapter, User, UserGenerationStatus } from '@/lib/db/models';
 import mongoose from 'mongoose';
@@ -236,23 +236,8 @@ async function fetchYouTubeVideosForTopics(topics: string[]): Promise<TopicWithV
 }
 
 async function generateMindMapStructure(topicsWithVideos: TopicWithVideo[], chapterTitle: string) {
-  // Required Azure OpenAI credentials and configuration
-  const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
-  const apiKey = process.env.AZURE_OPENAI_API_KEY;
-  const apiVersion = process.env.OPENAI_API_VERSION || "2024-12-01-preview";
-  const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "o4-mini";
-
-  if (!endpoint || !apiKey) {
-    throw new Error("Azure OpenAI credentials not configured");
-  }
-
-  // Initialize Azure OpenAI client
-  const client = new AzureOpenAI({
-    apiKey,
-    endpoint,
-    deployment: deploymentName,
-    apiVersion,
-  });
+  // AI client (Gemini or Azure OpenAI, see src/lib/ai.ts)
+  const { client, model: deploymentName } = getAIClient();
 
   // Prepare the topics and videos data for the AI
   const topicsData = JSON.stringify(topicsWithVideos);
@@ -371,7 +356,7 @@ async function generateMindMapStructure(topicsWithVideos: TopicWithVideo[], chap
         CRITICAL: Respond with ONLY the JSON structure and nothing else. No explanations, markdown formatting, or additional text.`
       },
     ],
-    max_completion_tokens: 100000,
+    ...tokenLimit(100000),
   });
 
   // Process the response

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { AzureOpenAI } from "openai";
+import { getAIClient, tokenLimit } from "@/lib/ai";
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,31 +12,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Required Azure OpenAI credentials and configuration
-    const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
-    const apiKey = process.env.AZURE_OPENAI_API_KEY;
-    const apiVersion = process.env.OPENAI_API_VERSION || "2024-02-15-preview";
-    const deploymentName = process.env.AZURE_OPENAI_DEPLOYMENT_NAME || "o4-mini";
-
-    if (!endpoint || !apiKey) {
-      return NextResponse.json(
-        { error: "Azure OpenAI credentials not configured" },
-        { status: 500 }
-      );
-    }
-
-    console.log("Using Azure OpenAI with:", {
-      endpoint: endpoint.substring(0, 20) + "...",
-      deploymentName,
-      apiVersion
-    });
-
-    // Initialize Azure OpenAI client
-    const client = new AzureOpenAI({
-      apiKey,
-      endpoint,
-      apiVersion,
-    });
+    // AI client (Gemini or Azure OpenAI, see src/lib/ai.ts)
+    const { client, model: deploymentName } = getAIClient();
 
     // Create a source description based on type and title
     let sourceDescription = "the provided content";
@@ -74,7 +51,7 @@ export async function POST(request: NextRequest) {
           content: `Here's the content:\n\n${context}\n\nPlease answer my question about this content concisely and accurately. Do not make your response unnecessarily long: ${userMessage}`
         }
       ],
-      max_completion_tokens: 4000,
+      ...tokenLimit(4000),
     });
 
     // Process the response
