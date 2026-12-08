@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Innertube, UniversalCache } from 'youtubei.js';
+import { hasYouTubeApiKey, searchYouTubeWithApi } from '@/lib/youtube';
 import { getAIClient, tokenLimit } from "@/lib/ai";
 import { connectToDatabase } from '@/lib/db/mongoose';
 import { Notes, MindMap, Chapter, User, UserGenerationStatus } from '@/lib/db/models';
@@ -160,6 +161,28 @@ export async function POST(request: NextRequest) {
 // Helper Functions
 
 async function fetchYouTubeVideosForTopics(topics: string[]): Promise<TopicWithVideo[]> {
+  // Prefer the official YouTube Data API when a key is configured: YouTube
+  // often blocks the unofficial search below on cloud servers like Vercel.
+  if (hasYouTubeApiKey()) {
+    try {
+      return await Promise.all(topics.map(async (topic) => {
+        const youtubeVideos = await searchYouTubeWithApi(topic, MAX_RESULTS);
+        if (youtubeVideos.length === 0) {
+          youtubeVideos.push({
+            title: `No video found for "${topic}"`,
+            url: '#',
+            length: '00:00',
+            views: '0',
+            likes: '0',
+          });
+        }
+        return { title: topic, youtubeVideos };
+      }));
+    } catch (error) {
+      console.error('YouTube Data API failed, falling back to youtubei.js:', error);
+    }
+  }
+
   try {
     const youtube = await Innertube.create({ cache: new UniversalCache(false) });
     
