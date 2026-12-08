@@ -96,6 +96,9 @@ A comprehensive educational platform that transforms traditional learning throug
    # YouTube videos (recommended on Vercel, free key from Google Cloud Console)
    YOUTUBE_API_KEY=your_youtube_data_api_key
 
+   # Video transcripts for the chat (free key at https://supadata.ai, 100 videos/month)
+   SUPADATA_API_KEY=your_supadata_api_key
+
    # Or Azure OpenAI (used only when GEMINI_API_KEY is not set)
    AZURE_OPENAI_ENDPOINT=your_azure_openai_endpoint
    AZURE_OPENAI_API_KEY=your_azure_openai_api_key
