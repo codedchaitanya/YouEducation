@@ -93,6 +93,9 @@ A comprehensive educational platform that transforms traditional learning throug
    GEMINI_API_KEY=your_gemini_api_key   # from https://aistudio.google.com
    # GEMINI_MODEL=gemini-flash-latest   # optional, preferred model(s), comma-separated
 
+   # YouTube videos (recommended on Vercel, free key from Google Cloud Console)
+   YOUTUBE_API_KEY=your_youtube_data_api_key
+
    # Or Azure OpenAI (used only when GEMINI_API_KEY is not set)
    AZURE_OPENAI_ENDPOINT=your_azure_openai_endpoint
    AZURE_OPENAI_API_KEY=your_azure_openai_api_key
