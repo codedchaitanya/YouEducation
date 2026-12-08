@@ -93,6 +93,14 @@ const quizAttemptSchema = new mongoose.Schema({
 quizAttemptSchema.index({ quizId: 1, userId: 1 });
 quizAttemptSchema.index({ userId: 1, completedAt: -1 });
   
+// Cached YouTube transcripts, so each video's transcript is fetched once
+const transcriptSchema = new mongoose.Schema({
+  videoId: { type: String, unique: true, required: true },
+  source: { type: String },
+  captions: [{ start: Number, dur: Number, text: String, _id: false }],
+  createdAt: { type: Date, default: Date.now }
+});
+
 export const User = mongoose.models.User || mongoose.model('User', userSchema);
 export const Exam = mongoose.models.Exam || mongoose.model('Exam', ExamSchema);
 export const Chapter = mongoose.models.Chapter || mongoose.model('Chapter', chapterSchema);
@@ -101,3 +109,4 @@ export const MindMap = mongoose.models.MindMap || mongoose.model('MindMap', mind
 export const Quiz = mongoose.models.Quiz || mongoose.model('Quiz', quizSchema);
 export const QuizAttempt = mongoose.models.QuizAttempt || mongoose.model('QuizAttempt', quizAttemptSchema);
 export const UserGenerationStatus = mongoose.models.UserGenerationStatus || mongoose.model('UserGenerationStatus', userGenerationStatusSchema);
+export const Transcript = mongoose.models.Transcript || mongoose.model('Transcript', transcriptSchema);
