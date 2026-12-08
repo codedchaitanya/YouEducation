@@ -82,3 +82,67 @@ function geminiModels(): string[] {
   const defaults = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-flash-lite-latest"];
   return [...new Set([...fromEnv, ...defaults])];
 }
+
+/**
+ * Answers a question about a YouTube video by letting Gemini watch it
+ * directly (Gemini accepts public YouTube URLs). Used when no transcript
+ * could be fetched. Returns null when Gemini isn't configured or every
+ * model fails.
+ */
+export async function askGeminiAboutYouTubeVideo(options: {
+  videoUrl: string;
+  startSeconds?: number;
+  endSeconds?: number;
+  prompt: string;
+}): Promise<string | null> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+
+  const videoMetadata: Record<string, string> = {};
+  if (options.startSeconds && options.startSeconds > 0) {
+    videoMetadata.startOffset = `${Math.floor(options.startSeconds)}s`;
+  }
+  if (options.endSeconds && options.endSeconds > (options.startSeconds ?? 0)) {
+    videoMetadata.endOffset = `${Math.ceil(options.endSeconds)}s`;
+  }
+
+  const body = {
+    contents: [
+      {
+        parts: [
+          {
+            fileData: { fileUri: options.videoUrl },
+            ...(Object.keys(videoMetadata).length ? { videoMetadata } : {}),
+          },
+          { text: options.prompt },
+        ],
+      },
+    ],
+  };
+
+  for (const model of geminiModels()) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify(body),
+        }
+      );
+      if (!res.ok) {
+        console.warn(`Gemini video answer with ${model} failed: ${res.status} ${await res.text()}`);
+        continue;
+      }
+      const data = await res.json();
+      const text = (data.candidates?.[0]?.content?.parts ?? [])
+        .map((p: { text?: string }) => p.text ?? "")
+        .join("")
+        .trim();
+      if (text) return text;
+    } catch (error) {
+      console.warn(`Gemini video answer with ${model} failed:`, error);
+    }
+  }
+  return null;
+}

@@ -192,7 +192,10 @@ const ChatUI: React.FC<ChatUIProps> = ({ source = { type: 'markdown', content: '
           messages: lastTwoMessages,
           context: context,
           sourceType: source?.type || 'markdown',
-          contentTitle: source?.contentTitle || ''
+          contentTitle: source?.contentTitle || '',
+          videoId: source?.type === 'youtube' ? getYouTubeVideoId(source.content) : undefined,
+          startSeconds: startTime,
+          endSeconds: endTime,
         }),
       });
 

@@ -1,15 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAIClient, tokenLimit } from "@/lib/ai";
+import { askGeminiAboutYouTubeVideo, getAIClient, tokenLimit } from "@/lib/ai";
 
 export async function POST(request: NextRequest) {
   try {
-    const { messages, context, sourceType, contentTitle } = await request.json();
+    const { messages, context, sourceType, contentTitle, videoId, startSeconds, endSeconds } = await request.json();
 
     if (!messages || !context) {
       return NextResponse.json(
         { error: "Missing required data" },
         { status: 400 }
       );
+    }
+
+    // When the transcript couldn't be fetched, let Gemini watch the video
+    // itself instead of answering from an error message.
+    const latestQuestion = messages[messages.length - 1]?.message || "";
+    if (sourceType === 'youtube' && videoId && !hasUsableTranscript(context)) {
+      const reply = await askGeminiAboutYouTubeVideo({
+        videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        startSeconds: Number(startSeconds) || 0,
+        endSeconds: Number(endSeconds) || 0,
+        prompt: `You are an AI assistant helping a student with an educational YouTube video${contentTitle ? ` titled "${contentTitle}"` : ''}. Answer the student's question based on this part of the video. Give a concise and accurate answer. If the video doesn't cover it, say so briefly and give a short general answer.\n\nQuestion: ${latestQuestion}`,
+      });
+      if (reply) {
+        return NextResponse.json({ reply });
+      }
     }
 
     // AI client (Gemini or Azure OpenAI, see src/lib/ai.ts)
@@ -65,4 +80,11 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+// The client sends an error message in place of the transcript when it
+// couldn't load one.
+function hasUsableTranscript(context: string): boolean {
+  const text = (context || "").trim();
+  if (text.length < 50) return false;
+  return !/^(Failed to load transcript|No transcript available|No transcript content found|Error)/i.test(text);
 }
